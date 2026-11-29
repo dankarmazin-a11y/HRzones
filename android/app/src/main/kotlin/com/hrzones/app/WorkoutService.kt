@@ -182,7 +182,7 @@ class WorkoutService : Service() {
     // ------------------------------------------------------------- the card
 
     private val actionLabels =
-      mapOf("completeSet" to "Set done", "startSet" to "Start", "skipRest" to "Skip rest")
+      mapOf("completeSet" to "Set done", "startSet" to "Start", "skipRest" to "Skip")
 
     /** Builds the card from the same state map the iOS Live Activity gets (LiveCard.toMap). */
     fun build(context: Context, name: String, state: Map<*, *>): Notification {
