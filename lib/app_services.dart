@@ -69,7 +69,8 @@ class AppServices {
     session.locationFor = () => run.location;
     session.live = live;
     run.live = live;
-    live.onAction = session.handleCardAction;
+    // Skip on a planned run's card skips the step; everything else is the strength workout's.
+    live.onAction = (a) => run.active && a == 'skipRest' ? run.skipPlanStep() : session.handleCardAction(a);
     void accent() =>
         live.accent = (palette.value.bright.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase();
     accent();

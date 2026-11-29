@@ -10,10 +10,10 @@ import '../timer_style.dart';
 import '../number_input.dart';
 import '../theme/app_theme.dart';
 
+/// Every countdown has the same Skip (owner, 29 Nov); only the stopwatch stops.
 String _buttonLabel(TimerKind kind) => switch (kind) {
-  TimerKind.rest => 'Skip',
-  TimerKind.setTimer => 'Done',
-  _ => 'Stop',
+  TimerKind.stopwatch => 'Stop',
+  _ => 'Skip',
 };
 
 /// Bottom bar of a workout showing the running timer.
@@ -48,7 +48,7 @@ class _TimerBarState extends State<TimerBar> {
     final isSet = t.kind == TimerKind.setTimer;
     final big = _expanded;
     final next = session.nextUpLabel;
-    final progress = countsDown && t.total > 0 ? shown / t.total : null;
+    final progress = countsDown && t.total > 0 ? t.fractionLeft : null;
     const white = Colors.white;
     final digits = TextStyle(
       fontFamily: 'Inter',
@@ -343,7 +343,7 @@ class _FullScreenTimerState extends State<FullScreenTimer> {
           ),
           if (t != null && t.countsDown)
             LinearProgressIndicator(
-              value: t.total == 0 ? 0 : shown / t.total,
+              value: t.fractionLeft,
               minHeight: 8,
               color: accent,
               backgroundColor: Colors.white12,

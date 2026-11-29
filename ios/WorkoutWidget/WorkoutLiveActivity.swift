@@ -186,6 +186,8 @@ private struct LockScreenView: View {
   /// The countdown ran out (staleDate) while the app was asleep: no more
   /// "Rest 0:00" + "Skip rest" – the rest is over, so offer "Set done".
   var stale = false
+  /// Always-on display (phone asleep): a calm, simple card.
+  @Environment(\.isLuminanceReduced) private var dimmed
 
   var body: some View {
     let over = stale || (state.countdownEnd.map { $0 <= Date() } ?? false)
@@ -193,6 +195,17 @@ private struct LockScreenView: View {
     // A countdown is shown until it is over; once iOS marks the card stale at its end, the
     // workout clock comes back.
     let countdown: Date? = over || state.paused ? nil : state.countdownEnd
+    if dimmed {
+      // owner (29 Nov): on the always-on display the full card looked messy and ran into the
+      // edges – there only the name, the line under it and the time, with room around them.
+      AlwaysOnCard(attributes: attributes, state: state, countdown: countdown)
+    } else {
+      fullCard(actions: actions, countdown: countdown)
+    }
+  }
+
+  @ViewBuilder
+  private func fullCard(actions: [String], countdown: Date?) -> some View {
     // owner (22 Nov): the lock screen gives a card at most ~160 pt – anything taller is cut off at
     // the top (the name and clock were hidden). One compact block: title + clock, detail, a
     // one-line timer, then numbers and the button.
@@ -247,6 +260,46 @@ private struct LockScreenView: View {
     // owner (17 Nov): room around the edges; less top/bottom so it fits (22 Nov)
     .padding(.horizontal, 20)
     .padding(.vertical, 12)
+  }
+}
+
+/// The card while the phone sleeps (always-on display): no buttons, no bar,
+/// no small numbers – just what you're doing and the time, well inside the
+/// card's edges.
+private struct AlwaysOnCard: View {
+  let attributes: WorkoutAttributes
+  let state: WorkoutAttributes.ContentState
+  let countdown: Date?
+
+  var body: some View {
+    HStack(alignment: .center, spacing: 12) {
+      VStack(alignment: .leading, spacing: 3) {
+        Text(state.title)
+          .font(.system(size: 19, weight: .bold, design: .rounded))
+          .lineLimit(1).minimumScaleFactor(0.6)
+        Text(state.paused ? "Paused" : (state.detail.isEmpty ? attributes.name : state.detail))
+          .font(.subheadline).lineLimit(1).minimumScaleFactor(0.7)
+          .foregroundStyle(.white.opacity(0.75))
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      VStack(alignment: .trailing, spacing: 0) {
+        if let end = countdown {
+          Text(state.countdownLabel ?? "Rest").font(.caption.bold()).lineLimit(1)
+          Text(end, style: .timer)
+            .font(.title2.monospacedDigit().bold())
+            .multilineTextAlignment(.trailing)
+        } else {
+          Text("Time").font(.caption.bold()).lineLimit(1)
+          Clock(state: state)
+            .font(.title2.monospacedDigit().bold())
+            .multilineTextAlignment(.trailing)
+        }
+      }
+      .frame(width: 96, alignment: .trailing)
+    }
+    .foregroundStyle(.white)
+    .padding(.horizontal, 24)
+    .padding(.vertical, 16)
   }
 }
 

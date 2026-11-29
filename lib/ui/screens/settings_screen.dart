@@ -503,6 +503,19 @@ class _LockScreenCardCheckState extends State<LockScreenCardCheck> {
           subtitle: Text(_loaded ? liveStatusText(_status) : '…', key: const Key('liveStatus')),
           trailing: IconButton(tooltip: 'Check again', icon: const Icon(Icons.refresh), onPressed: _refresh),
         ),
+        if ((_status?['log'] as List?)?.isNotEmpty ?? false)
+          ExpansionTile(
+            key: const Key('liveLog'),
+            tilePadding: EdgeInsets.zero,
+            title: const Text('Last card changes'),
+            children: [
+              for (final l in (_status!['log'] as List).reversed)
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('$l', style: Theme.of(context).textTheme.bodySmall),
+                ),
+            ],
+          ),
         if (_status != null && !busy)
           OutlinedButton.icon(
             key: const Key('testLiveCard'),

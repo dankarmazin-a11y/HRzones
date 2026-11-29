@@ -30,6 +30,27 @@ final class LiveActivityPlugin: NSObject, FlutterPlugin {
   /// Why the last card didn't show (for Settings › Lock screen).
   static var lastError: String?
 
+  /// The last few card changes with the time and whether the app was on
+  /// screen (Settings › Lock screen and Report a problem) – to see whether an
+  /// update reached the phone when the card looked stuck (owner, 29 Nov).
+  static var log: [String] = []
+
+  static func note(_ what: String) {
+    let at = Date()
+    DispatchQueue.main.async {
+      let f = DateFormatter()
+      f.dateFormat = "HH:mm:ss"
+      let state: String
+      switch UIApplication.shared.applicationState {
+      case .active: state = "on screen"
+      case .inactive: state = "inactive"
+      default: state = "background"
+      }
+      LiveActivityPlugin.log.append("\(f.string(from: at)) \(what) (\(state))")
+      if LiveActivityPlugin.log.count > 20 { LiveActivityPlugin.log.removeFirst(LiveActivityPlugin.log.count - 20) }
+    }
+  }
+
   /// What Settings shows when the card doesn't appear: iOS version, whether
   /// the widget part was installed with the app, whether Live Activities
   /// are allowed, the last error.
@@ -49,6 +70,7 @@ final class LiveActivityPlugin: NSObject, FlutterPlugin {
       m["enabled"] = false
     }
     if let e = Self.lastError { m["lastError"] = e }
+    m["log"] = Self.log
     return m
   }
 
@@ -66,16 +88,20 @@ final class LiveActivityPlugin: NSObject, FlutterPlugin {
     case "available":
       result(ActivityAuthorizationInfo().areActivitiesEnabled)
     case "start":
+      let m = args["state"] as? [String: Any] ?? [:]
       Task {
         await LiveActivities.start(
           kind: args["kind"] as? String ?? "strength",
           name: args["name"] as? String ?? "Workout",
-          state: Self.state(args["state"] as? [String: Any] ?? [:]))
+          state: Self.state(m))
+        LiveActivities.scheduleAfter(Self.after(m))
         result(nil)
       }
     case "update":
+      let m = args["state"] as? [String: Any] ?? [:]
       Task {
-        await LiveActivities.update(Self.state(args["state"] as? [String: Any] ?? [:]))
+        await LiveActivities.update(Self.state(m))
+        LiveActivities.scheduleAfter(Self.after(m))
         result(nil)
       }
     case "end":
@@ -86,6 +112,16 @@ final class LiveActivityPlugin: NSObject, FlutterPlugin {
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  /// The card to switch to when the countdown is over: (when, state).
+  @available(iOS 16.2, *)
+  private static func after(_ m: [String: Any]) -> (Date, WorkoutAttributes.ContentState)? {
+    guard var a = m["after"] as? [String: Any], let end = (m["countdownEnd"] as? NSNumber)?.doubleValue else {
+      return nil
+    }
+    if a["accent"] == nil { a["accent"] = m["accent"] }
+    return (Date(timeIntervalSince1970: end / 1000), state(a))
   }
 
   @available(iOS 16.2, *)
@@ -123,6 +159,8 @@ private enum LiveActivities {
   static var observer: NSObjectProtocol?
 
   static func start(kind: String, name: String, state: WorkoutAttributes.ContentState) async {
+    generation += 1
+    LiveActivityPlugin.note("start \(kind)")
     await keepAwake {
       // The same card is already up (the run countdown starts it, the run
       // itself only fills it in): just update it – no end + new request,
@@ -155,6 +193,7 @@ private enum LiveActivities {
         let inBackground = await MainActor.run { UIApplication.shared.applicationState != .active }
         LiveActivityPlugin.lastError =
           inBackground ? "The app was not on screen when the card was started (\(error))." : "\(error)"
+        LiveActivityPlugin.note("start refused: \(error)")
         NSLog("Live Activity not started: \(error)")
         if inBackground { waitForForeground(kind: kind, name: name, state: state) }
       }
@@ -173,7 +212,30 @@ private enum LiveActivities {
     }
   }
 
-  static func update(_ state: WorkoutAttributes.ContentState) async {
+  /// Bumped by every change from the app: a scheduled "after" card only
+  /// applies if nothing newer came in.
+  static var generation = 0
+
+  /// The app normally changes the card itself when a rest ends; this is the
+  /// back-up in case that update doesn't come through.
+  static func scheduleAfter(_ after: (Date, WorkoutAttributes.ContentState)?) {
+    guard let (when, state) = after else { return }
+    let g = LiveActivities.generation
+    let delay = max(0, when.timeIntervalSinceNow) + 0.5
+    DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+      guard LiveActivities.generation == g else { return }
+      Task {
+        LiveActivityPlugin.note("rest over: card switched by the phone")
+        await LiveActivities.update(state, fromApp: false)
+      }
+    }
+  }
+
+  static func update(_ state: WorkoutAttributes.ContentState, fromApp: Bool = true) async {
+    if fromApp {
+      generation += 1
+      LiveActivityPlugin.note(state.countdownEnd == nil ? "update" : "update with countdown")
+    }
     if let p = pending {
       // Still waiting to be shown: show the newest numbers when it is.
       pending = (p.kind, p.name, state)
@@ -189,6 +251,7 @@ private enum LiveActivities {
   }
 
   static func endAll() async {
+    generation += 1
     pending = nil
     for a in Activity<WorkoutAttributes>.activities {
       await a.end(nil, dismissalPolicy: .immediate)

@@ -323,6 +323,8 @@ class RunSession extends ChangeNotifier {
       countdownLabel: step?.label,
       paused: paused,
       metrics: metrics,
+      // a Skip on every timer (owner, 29 Nov): planned-run steps too
+      actions: p != null && step != null && !paused ? const ['skipRest'] : const [],
     );
   }
 
@@ -569,7 +571,17 @@ class RunSession extends ChangeNotifier {
   void _advancePlan() {
     final p = plan;
     if (p == null || p.done || paused) return;
-    final event = p.update(distanceM, moving.inMilliseconds / 1000, bpm: hr.running ? hr.bpm : null);
+    _onPlanEvent(p, p.update(distanceM, moving.inMilliseconds / 1000, bpm: hr.running ? hr.bpm : null));
+  }
+
+  /// Skip the current step of the planned run (Skip on the plan banner).
+  void skipPlanStep() {
+    final p = plan;
+    if (p == null || p.done || !active) return;
+    _onPlanEvent(p, p.skip(distanceM, moving.inMilliseconds / 1000));
+  }
+
+  void _onPlanEvent(PlanRunner p, PlanEvent? event) {
     if (event == null) return;
     switch (event) {
       case PlanEvent.halfway:

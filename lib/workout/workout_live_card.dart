@@ -18,10 +18,15 @@ extension WorkoutSessionLiveCard on WorkoutSession {
 
   /// Buttons on the lock-screen card: skip the rest, start a timed set, or
   /// tick the current set.
+  /// Every countdown (rest, hold, switch sides, timer) gets Skip (owner,
+  /// 29 Nov); the action keeps its old name so older cards still work.
   List<String> get cardActions {
     final t = _timer;
-    if (t?.kind == TimerKind.rest) return const ['skipRest'];
-    if (t != null) return const [];
+    if (t != null) return t.countsDown ? const ['skipRest'] : const [];
+    return _actionsWithoutTimer;
+  }
+
+  List<String> get _actionsWithoutTimer {
     final c = currentSet;
     if (c == null) return const [];
     return c.$1.exercise.isTimed ? const ['startSet'] : const ['completeSet'];
@@ -30,7 +35,7 @@ extension WorkoutSessionLiveCard on WorkoutSession {
   /// A button on the lock-screen card was tapped.
   void handleCardAction(String action) {
     switch (action) {
-      case 'skipRest' when _timer?.kind == TimerKind.rest:
+      case 'skipRest' when _timer?.countsDown == true:
         stopTimer();
       case 'startSet':
         final c = currentSet;
@@ -76,6 +81,18 @@ extension WorkoutSessionLiveCard on WorkoutSession {
       countdownStart: countdownEnd == null ? null : t!.startedAt,
       countdownEnd: countdownEnd,
       countdownLabel: t == null ? null : (t.kind == TimerKind.setTimer ? 'Hold' : t.label),
+      // owner (29 Nov): after a rest the card kept "Rest" + Skip and counted up. The phone switches
+      // to this card by itself at the end of the rest if the app's own update doesn't arrive.
+      after: t?.kind == TimerKind.rest && !t!.chainNext
+          ? LiveCard(
+              title: title,
+              detail: detail,
+              heartRate: hr.running ? hr.bpm : null,
+              metrics: [('Sets done', progress), ('Heart rate', hr.running && hr.bpm != null ? '${hr.bpm}' : '–')],
+              actions: _actionsWithoutTimer,
+              clockStart: w.startedAt,
+            )
+          : null,
     );
   }
 

@@ -951,7 +951,7 @@ class WorkoutSession extends ChangeNotifier {
   void adjustTimer(int delta) {
     final t = _timer;
     if (t == null || !t.countsDown) return;
-    t.total = (t.total + delta).clamp(1, 3600);
+    t.adjust(delta);
     _syncRestNotice();
     notifyListeners();
   }

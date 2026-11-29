@@ -19,7 +19,12 @@ class LiveCard {
     this.paused = false,
     this.metrics = const [],
     this.actions = const [],
+    this.after,
   });
+
+  /// The card to show once the countdown is over, if the app can't update
+  /// the card in time (the phone switches to it by itself).
+  final LiveCard? after;
 
   /// Buttons on the card (iOS 17+): "completeSet", "startSet", "skipRest".
   final List<String> actions;
@@ -60,6 +65,7 @@ class LiveCard {
     'metrics': [
       for (final (label, value) in metrics) {'label': label, 'value': value},
     ],
+    if (after != null) 'after': after!.toMap(),
   };
 
   // The frozen clock only matters while paused (it ticks by itself otherwise).
@@ -76,7 +82,8 @@ class LiveCard {
       other.countdownLabel == countdownLabel &&
       other.paused == paused &&
       listEquals(other.metrics, metrics) &&
-      listEquals(other.actions, actions);
+      listEquals(other.actions, actions) &&
+      other.after == after;
 
   @override
   int get hashCode => Object.hash(title, detail, heartRate, clockStart, countdownEnd, countdownLabel, paused);

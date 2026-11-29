@@ -113,6 +113,7 @@ class _LiveRunScreenState extends State<LiveRunScreen> {
                             plan: run.plan!,
                             metres: run.distanceM,
                             seconds: run.moving.inMilliseconds / 1000,
+                            onSkip: run.skipPlanStep,
                           ),
                         ),
                       ValueListenableBuilder<String?>(

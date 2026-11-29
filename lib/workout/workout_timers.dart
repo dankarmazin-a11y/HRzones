@@ -21,6 +21,13 @@ class RunningTimer {
 
   /// Length in seconds (0 for a stopwatch).
   int total;
+
+  /// What a full progress line stands for, in seconds (owner, 29 Nov: with
+  /// the line always meaning "left ÷ total", +15 s barely moved it and −15 s
+  /// left it too full). It starts as the timer's length and only grows when
+  /// +15 s gives more time than that, so +15 s visibly fills the line and
+  /// −15 s visibly empties it.
+  late int span = total;
   final LoggedExercise? exercise;
   final LoggedSet? set;
 
@@ -46,7 +53,13 @@ class RunningTimer {
   double get fractionLeft {
     if (total <= 0) return 1;
     final left = total * 1000 - (DateTime.now().difference(startedAt) - _paused).inMilliseconds;
-    return (left / (total * 1000)).clamp(0.0, 1.0);
+    return (left / (span * 1000)).clamp(0.0, 1.0);
+  }
+
+  /// ±15 s: the new length, and the line's scale grows only if needed.
+  void adjust(int delta) {
+    total = (total + delta).clamp(1, 3600);
+    if (remaining > span) span = remaining;
   }
 
   String get label => switch (kind) {

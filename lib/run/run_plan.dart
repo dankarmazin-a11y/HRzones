@@ -289,6 +289,19 @@ class PlanRunner {
     return null;
   }
 
+  /// Skip button (owner, 29 Nov – a Skip on every timer): ends the current
+  /// step now; what was done of it counts as a (shorter) lap.
+  PlanEvent? skip(double metres, double seconds) {
+    final s = current;
+    if (s == null) return null;
+    laps.add(Lap(step: s, distanceM: metres - _startM, seconds: seconds - _startS));
+    _startM = metres;
+    _startS = seconds;
+    index++;
+    _halfwaySaid = false;
+    return done ? PlanEvent.done : PlanEvent.nextStep;
+  }
+
   /// At the finish: the step still running counts as a (shorter) lap.
   List<Lap> finish(double metres, double seconds) {
     final s = current;

@@ -96,7 +96,9 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
     final s = Services.of(context);
     final ratings = await s.ratings();
     final errors = ProblemLog.instance.entries;
+    final card = await s.live.status();
     return buildReport(
+      cardLog: [for (final l in (card?['log'] as List?) ?? const []) '$l'],
       text: _text.text,
       area: _area,
       details: _details,
@@ -228,6 +230,7 @@ String buildReport({
   Rating? lastRating,
   bool workoutRunning = false,
   bool runRunning = false,
+  List<String> cardLog = const [],
 }) {
   final b = StringBuffer('HR Zones – problem report\n');
   if (area != null) b.writeln('About: ${area.label}');
@@ -244,6 +247,14 @@ String buildReport({
   if (workoutRunning) b.writeln('A strength workout is running');
   if (runRunning) b.writeln('A cardio activity is recording');
   if (lastRating != null) b.writeln('Last rating: ${lastRating.stars}/5 (${_date(lastRating.at)})');
+  if (cardLog.isNotEmpty) {
+    b
+      ..writeln()
+      ..writeln('— Lock-screen card, last changes —');
+    for (final l in cardLog) {
+      b.writeln(l);
+    }
+  }
   if (errors.isNotEmpty) {
     b
       ..writeln()

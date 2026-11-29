@@ -392,9 +392,12 @@ class _PlanEditorScreenState extends State<PlanEditorScreen> {
 
 /// Live run: the current step of the plan with a progress bar.
 class PlanBanner extends StatelessWidget {
-  const PlanBanner({super.key, required this.plan, required this.metres, required this.seconds});
+  const PlanBanner({super.key, required this.plan, required this.metres, required this.seconds, this.onSkip});
 
   final PlanRunner plan;
+
+  /// Skip the current step (owner, 29 Nov: a Skip on every timer).
+  final VoidCallback? onSkip;
   final double metres;
   final double seconds;
 
@@ -433,6 +436,19 @@ class PlanBanner extends StatelessWidget {
                 key: const Key('planBannerLeft'),
                 style: const TextStyle(color: Colors.white70, fontSize: 16),
               ),
+              if (onSkip != null) ...[
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  key: const Key('planSkip'),
+                  onPressed: onSkip,
+                  style: FilledButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                  ),
+                  icon: const Icon(Icons.skip_next, size: 18),
+                  label: const Text('Skip'),
+                ),
+              ],
             ],
           ),
           const SizedBox(height: 6),
