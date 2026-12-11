@@ -37,6 +37,7 @@ The old list (A1–A4, B5–B11, D12–D15) is all done – see git history befo
 - [ ] Then decide: public release + pricing (free with 3 templates / Pro ~$4 a month)
 
 ## Bugs found (owner reports – newest first)
+- [x] 11 Dec: lock card kept the first exercise's name while the workout moved on (a right-side set there was left unticked) – the card now follows the set ticked last.
 - [x] 29 Nov: lock card kept "Rest" + Skip and counted up after the rest; card messy on the always-on display; the timer line jumped oddly on ±15 s; **a Skip on every timer** (owner asked for it now – moved up from Later) – PR #98. Card log in Settings › Lock screen + Report a problem to see what reached the phone.
 - [x] 26 Nov: run voice lowered / stopped / raised the music; lock-card countdown froze at 0:00 and filled the card; no card on cardio – fixed in PR #95 (iPhone) and #94 (Android). **Waiting for the owner's next run to confirm.**
 - [x] 22 Nov: typing 1000000 kg crashed the app; Next/Done not full width; lock card cut off; no card on a run (reason now shown) – PR #92

@@ -9,11 +9,27 @@ extension WorkoutSessionLiveCard on WorkoutSession {
     if (w == null) return null;
     final t = _timer;
     if (t?.kind == TimerKind.setTimer && t?.exercise != null && t?.set != null) return (t!.exercise!, t.set!);
-    return [
+    // owner (11 Dec): the card stuck on an exercise with one set left unticked (a right side)
+    // while the workout went on – so follow the set ticked last: the next unticked set after
+    // it, else the first unticked set anywhere.
+    final all = [
       for (final e in w.exercises)
         for (final s in e.sets)
-          if (!s.done && !e.exercise.isInterval) (e, s),
-    ].firstOrNull;
+          if (!e.exercise.isInterval) (e, s),
+    ];
+    var last = -1;
+    DateTime? lastAt;
+    for (var i = 0; i < all.length; i++) {
+      final at = all[i].$2.completedAt;
+      if (at != null && (lastAt == null || !at.isBefore(lastAt))) {
+        last = i;
+        lastAt = at;
+      }
+    }
+    for (var i = last + 1; i < all.length; i++) {
+      if (!all[i].$2.done) return all[i];
+    }
+    return all.where((x) => !x.$2.done).firstOrNull;
   }
 
   /// Buttons on the lock-screen card: skip the rest, start a timed set, or

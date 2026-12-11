@@ -51,7 +51,7 @@ void main() {
     final card = s.session.liveCard;
     expect(card.actions, ['skipRest']);
     expect(card.after, isNotNull, reason: 'the phone switches to this when the rest runs out');
-    expect(card.after!.actions, ['startSet'], reason: 'the plank is next, so Start');
+    expect(card.after!.actions, ['completeSet'], reason: 'the next bench set follows the one just ticked');
     expect(card.after!.countdownEnd, isNull);
     expect(card.toMap()['after'], isA<Map<String, Object?>>());
     await s.session.discard();
