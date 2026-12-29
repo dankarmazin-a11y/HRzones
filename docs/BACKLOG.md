@@ -43,6 +43,7 @@ The old list (A1–A4, B5–B11, D12–D15) is all done – see git history befo
 - [x] 22 Nov: typing 1000000 kg crashed the app; Next/Done not full width; lock card cut off; no card on a run (reason now shown) – PR #92
 
 ## Later (after the beta – not built during the freeze)
+- **Guided supersets (owner, 29 Dec):** today a superset only skips the rest between the linked exercises and adds a coloured border (`_complete` in `workout_session.dart`, `toggleSupersetWithNext`). Idea: guide the order A1 → B1 → A2 → B2 …: after ticking a set, scroll to / highlight the partner exercise's next set, and have the lock card show that set (`currentSet` in `workout_live_card.dart` follows superset order).
 - Galaxy Watch app (`docs/WATCH.md` §A)
 - Apple Watch app (`docs/WATCH.md` §B)
 - Cloud sync / automatic backup
